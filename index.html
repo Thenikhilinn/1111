@@ -1,0 +1,356 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WinGo 30S — Demo (Mock API • No Real Money)</title>
+  <meta name="robots" content="noindex" />
+  <!-- Tailwind (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={darkMode:'class'};</script>
+  <style>
+    .card{@apply p-4 rounded-2xl border shadow-sm bg-white dark:bg-slate-800 dark:border-slate-700}
+    .btn{@apply px-3 py-2 rounded-xl border bg-white hover:bg-slate-50 text-sm dark:bg-slate-700 dark:hover:bg-slate-600 dark:border-slate-600}
+    .btn-primary{@apply px-4 py-2 rounded-2xl bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-60}
+    .pill{@apply px-2 py-0.5 text-xs rounded-full bg-slate-100 border border-slate-200 dark:bg-slate-700 dark:border-slate-600}
+    .kbd{@apply px-1.5 py-0.5 text-xs rounded bg-slate-100 dark:bg-slate-700 border}
+    .grid-col{@apply grid grid-cols-1 md:grid-cols-2 gap-4}
+    .chip{@apply px-3 py-1 rounded-full border text-sm cursor-pointer select-none}
+    .chip-active{@apply bg-slate-900 text-white dark:bg-slate-200 dark:text-slate-900}
+    .bet-tile{ @apply flex flex-col items-center justify-center p-3 rounded-xl border text-center cursor-pointer select-none; }
+    .bet-tile.active{ outline:3px solid rgb(71 85 105); }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-100">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 backdrop-blur bg-white/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <div class="p-2 rounded-2xl bg-slate-900 text-white">🟢🟣🔴</div>
+        <div>
+          <div class="font-bold">WinGo 30S — Demo</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">Educational only • Mock API • No real money</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="soundBtn" class="btn" title="Toggle sound">🔊</button>
+        <button id="themeBtn" class="btn" title="Toggle dark mode">🌙</button>
+        <button id="exportCsvBtn" class="btn" title="Export history CSV">⬇️ CSV</button>
+      </div>
+    </div>
+  </header>  <main class="max-w-6xl mx-auto p-4 space-y-4">
+    <div class="grid md:grid-cols-3 gap-4">
+      <!-- Left: Wallet + Seeds + Rules -->
+      <section class="md:col-span-1 space-y-4">
+        <div class="card">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-semibold">🏦 Demo Wallet</h2>
+            <button id="resetBtn" class="btn">↺ Reset</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div class="p-3 rounded-xl bg-white/70 dark:bg-slate-700/50 border dark:border-slate-600">
+              <div class="text-xs text-slate-500 dark:text-slate-400">Balance</div>
+              <div class="text-lg font-semibold" id="balanceTxt">—</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white/70 dark:bg-slate-700/50 border dark:border-slate-600">
+              <div class="text-xs text-slate-500 dark:text-slate-400">Rounds</div>
+              <div class="text-lg font-semibold" id="roundsTxt">#0</div>
+            </div>
+          </div>
+          <div class="mt-4 text-sm">
+            <div class="font-medium mb-2">🛡️ Fairness Seeds</div>
+            <label class="block mb-2">
+              <div class="text-xs text-slate-500 dark:text-slate-400 mb-1">Client Seed</div>
+              <input id="clientSeed" class="w-full px-3 py-2 rounded-xl border focus:outline-none focus:ring-2 focus:ring-slate-300 dark:bg-slate-800 dark:border-slate-600" />
+            </label>
+            <label class="block mb-2">
+              <div class="text-xs text-slate-500 dark:text-slate-400 mb-1">Server Seed</div>
+              <div class="flex gap-2">
+                <input id="serverSeed" class="w-full px-3 py-2 rounded-xl border focus:outline-none focus:ring-2 focus:ring-slate-300 dark:bg-slate-800 dark:border-slate-600" />
+                <button id="rotateSeedBtn" class="btn">Rotate</button>
+              </div>
+            </label>
+            <div class="text-xs text-slate-500 dark:text-slate-400">Current Nonce: <span class="pill" id="noncePill">#1</span></div>
+          </div>
+        </div><div class="card text-sm">
+      <div class="font-semibold mb-2">📏 WinGo 30S Rules (Demo)</div>
+      <ul class="list-disc ml-5 space-y-1 text-slate-600 dark:text-slate-300">
+        <li>Every <b>30 seconds</b> a new period opens. Bet before countdown ends.</li>
+        <li>Outcome is a single digit <b>0–9</b>. Colors:
+          <div class="mt-1 grid grid-cols-3 gap-2">
+            <div class="p-2 rounded-lg border text-center">🟢 Green: 1,3,7,9 (×2)</div>
+            <div class="p-2 rounded-lg border text-center">🟣 Violet: 0,5 (×4.5)</div>
+            <div class="p-2 rounded-lg border text-center">🔴 Red: 2,4,6,8 (×2)</div>
+          </div>
+        </li>
+        <li><b>Big/Small:</b> Small 1–4, Big 6–9. (0 & 5 = Violet → Big/Small lose)</li>
+        <li><b>Number bet:</b> pick exact 0–9 (×9)</li>
+        <li>Deterministic results from <span class="kbd">serverSeed ⊕ clientSeed ⊕ periodId</span>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Right: Game UI -->
+  <section class="md:col-span-2 space-y-4">
+    <div class="card">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">Game</div>
+          <h2 class="font-semibold text-lg">WinGo — 30 Seconds</h2>
+          <div class="text-xs text-slate-500 dark:text-slate-400">Period ID: <span id="periodId">—</span></div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-slate-500 dark:text-slate-400">Time left</div>
+          <div class="text-3xl font-bold tabular-nums" id="countdown">00:30</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-col">
+      <!-- Bets -->
+      <div class="card space-y-3">
+        <div class="font-semibold">Place Bets</div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bet-tile" data-bet="color" data-value="green">
+            <div class="text-2xl">🟢</div>
+            <div class="text-sm">Green ×2</div>
+          </div>
+          <div class="bet-tile" data-bet="color" data-value="violet">
+            <div class="text-2xl">🟣</div>
+            <div class="text-sm">Violet ×4.5</div>
+          </div>
+          <div class="bet-tile" data-bet="color" data-value="red">
+            <div class="text-2xl">🔴</div>
+            <div class="text-sm">Red ×2</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-5 gap-2">
+          <div class="bet-tile" data-bet="range" data-value="small">
+            <div class="text-base">Small</div>
+            <div class="text-xs">1–4 ×2</div>
+          </div>
+          <div class="bet-tile" data-bet="range" data-value="big">
+            <div class="text-base">Big</div>
+            <div class="text-xs">6–9 ×2</div>
+          </div>
+          <template id="numTemplate"></template>
+        </div>
+
+        <div class="grid grid-cols-5 gap-2" id="numGrid"></div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="block text-sm">
+            <div class="text-xs text-slate-500 dark:text-slate-400 mb-1">Bet Amount</div>
+            <input id="betAmount" type="number" min="1" step="1" value="10" class="w-full px-3 py-2 rounded-xl border focus:outline-none focus:ring-2 focus:ring-slate-300 dark:bg-slate-800 dark:border-slate-600" />
+          </label>
+          <div class="flex flex-wrap items-end gap-2">
+            <button class="btn quick">10</button>
+            <button class="btn quick">50</button>
+            <button class="btn quick">100</button>
+            <button class="btn quick">200</button>
+            <button class="btn quick">500</button>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="placeBet" class="btn-primary grow">Place Bet</button>
+          <button id="clearBets" class="btn">Clear</button>
+        </div>
+
+        <div class="text-xs text-slate-500 dark:text-slate-400">Selected: <span id="selectedText">—</span></div>
+      </div>
+
+      <!-- Live preview / result -->
+      <div class="card space-y-3">
+        <div class="font-semibold">Result Preview</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400">r (seeded): <span id="rPreview">—</span></div>
+        <div class="flex items-center gap-3">
+          <div class="text-6xl font-bold tabular-nums" id="resultDigit">—</div>
+          <div class="text-xl" id="resultColor">—</div>
+        </div>
+        <div class="text-xs text-slate-500 dark:text-slate-400">serverSeed ⊕ clientSeed ⊕ periodId → r → digit</div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="card overflow-x-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-semibold">📚 Period History</h3>
+        <span class="pill" id="roundCount">0 rounds</span>
+      </div>
+      <table class="w-full text-sm" id="historyTable">
+        <thead class="text-left text-slate-500 dark:text-slate-400">
+          <tr>
+            <th class="py-2">Time</th>
+            <th>Period</th>
+            <th>r</th>
+            <th>Digit</th>
+            <th>Color</th>
+            <th>Your Bet</th>
+            <th>Stake</th>
+            <th>Δ</th>
+            <th>Balance</th>
+            <th>Client Seed</th>
+            <th>Server Seed</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="11" class="py-6 text-center text-slate-400">No rounds yet. Place a bet to begin.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-slate-900 text-white shadow-lg hidden"></div>
+
+  </main>  <footer class="max-w-6xl mx-auto p-4 text-xs text-slate-500 dark:text-slate-400">
+    <div class="p-4 rounded-2xl border bg-white/70 dark:bg-slate-800/70 shadow-sm">This is a <b>demo educational project</b>. No real money, no signup, no ads. Built to learn probability, fairness, API design, and state management.</div>
+  </footer>  <!-- Sounds --><audio id="sndToast" preload="none" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio> <audio id="sndWin" preload="none" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio> <audio id="sndLose" preload="none" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+
+  <script>
+    // ========= STATE =========
+    const LS = { WALLET:'wingo_wallet', HISTORY:'wingo_history', CLIENT:'wingo_client', SERVER:'wingo_server', NONCE:'wingo_nonce', DARK:'wingo_dark', SOUND:'wingo_sound' };
+    let wallet = Number(localStorage.getItem(LS.WALLET)) || 1000;
+    let clientSeed = localStorage.getItem(LS.CLIENT) || randSeed();
+    let serverSeed = localStorage.getItem(LS.SERVER) || randSeed();
+    let nonce = Number(localStorage.getItem(LS.NONCE)) || 1;
+    let dark = localStorage.getItem(LS.DARK) === '1';
+    let sound = localStorage.getItem(LS.SOUND) !== '0';
+
+    const el = s=>document.querySelector(s);
+    const els = s=>Array.from(document.querySelectorAll(s));
+
+    function saveState(){ localStorage.setItem(LS.WALLET,wallet); localStorage.setItem(LS.CLIENT,clientSeed); localStorage.setItem(LS.SERVER,serverSeed); localStorage.setItem(LS.NONCE,nonce); localStorage.setItem(LS.DARK,dark?'1':'0'); localStorage.setItem(LS.SOUND,sound?'1':'0'); }
+    function getHistory(){ try{return JSON.parse(localStorage.getItem(LS.HISTORY)||'[]')}catch{return[]} }
+    function setHistory(h){ localStorage.setItem(LS.HISTORY, JSON.stringify(h)); }
+
+    // ========= SEEDS & RNG =========
+    function randSeed(){ return Math.random().toString(36).slice(2)+Date.now().toString(36); }
+    function strToSeed(str){ let h=2166136261>>>0; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619);} return (h>>>0)||0x9e3779b9; }
+    function XorShift32(seed){ let x=seed>>>0; return function(){ x^=x<<13; x^=x>>>17; x^=x<<5; return (x>>>0)/0xffffffff; } }
+    function seededRNG(serverSeed, clientSeed, periodId){ const s1=strToSeed(serverSeed), s2=strToSeed(clientSeed), s3=strToSeed(String(periodId)); const mix=(s1 ^ ((s2<<1)>>>0) ^ ((s3<<2)>>>0))>>>0; return XorShift32(mix); }
+
+    // ========= WINGO LOGIC =========
+    const COLOR_MAP = { green:[1,3,7,9], violet:[0,5], red:[2,4,6,8] };
+    function digitToColor(d){ if(COLOR_MAP.green.includes(d)) return 'green'; if(COLOR_MAP.violet.includes(d)) return 'violet'; return 'red'; }
+    function bigSmall(d){ if([0,5].includes(d)) return null; return (d>=6?'big':(d<=4?'small':null)); }
+    const PAYOUT = { color:{green:2, violet:4.5, red:2}, range:{small:2, big:2}, number:9 };
+
+    // Current period (30s aligned to epoch)
+    function currentPeriod(){ const now=Date.now(); return Math.floor(now/30000); }
+    function msLeftInPeriod(){ const now=Date.now(); return 30000 - (now%30000); }
+
+    // Mock API
+    const API = {
+      async placeBet({periodId, betType, value, amount}){ await delay(120); return { ok:true, id:'bet_'+Math.random().toString(36).slice(2,8), periodId, betType, value, amount }; },
+      async result(periodId){ await delay(180); const rng = seededRNG(serverSeed, clientSeed, periodId); const r=rng(); const digit=Math.floor(r*10); const color=digitToColor(digit); return { periodId, r:Number(r.toFixed(6)), digit, color } }
+    };
+    function delay(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+    // ========= UI =========
+    let selectedBets=[]; // array of {betType:'color'|'range'|'number', value:string|number}
+
+    function renderNumbers(){ const grid=el('#numGrid'); grid.innerHTML=''; for(let d=0; d<=9; d++){ const div=document.createElement('div'); div.className='bet-tile'; div.dataset.bet='number'; div.dataset.value=String(d); div.innerHTML = `<div class="text-xl">${d}</div><div class="text-xs">×9</div>`; grid.appendChild(div);} }
+
+    function updateSelectedText(){ if(selectedBets.length===0){ el('#selectedText').textContent='—'; return; } el('#selectedText').textContent = selectedBets.map(b=>`${b.betType}:${b.value}`).join(', '); }
+
+    function toggleTile(tile){ const betType=tile.dataset.bet; const value = betType==='number'? Number(tile.dataset.value) : tile.dataset.value; const idx=selectedBets.findIndex(b=>b.betType===betType && b.value===value); if(idx>=0){ selectedBets.splice(idx,1); tile.classList.remove('active'); } else { selectedBets.push({betType, value}); tile.classList.add('active'); } updateSelectedText(); }
+
+    function clearBets(){ selectedBets=[]; els('.bet-tile.active').forEach(t=>t.classList.remove('active')); updateSelectedText(); }
+
+    function refreshUI(){ el('#balanceTxt').textContent=wallet+' coins'; el('#roundsTxt').textContent='#'+(nonce-1); el('#clientSeed').value=clientSeed; el('#serverSeed').value=serverSeed; el('#noncePill').textContent='#'+nonce; el('#periodId').textContent=currentPeriod(); el('#rPreview').textContent='—'; el('#resultDigit').textContent='—'; el('#resultColor').textContent='—'; setThemeIcon(); setSoundIcon(); document.documentElement.classList.toggle('dark', dark); renderHistory(); }
+
+    function setThemeIcon(){ el('#themeBtn').textContent = dark?'☀️':'🌙'; }
+    function setSoundIcon(){ el('#soundBtn').textContent = sound?'🔊':'🔈'; }
+    function toast(msg){ const t=el('#toast'); t.textContent=msg; t.classList.remove('hidden'); if(sound) el('#sndToast').play().catch(()=>{}); setTimeout(()=>t.classList.add('hidden'), 1600); }
+
+    function renderHistory(){ const body=el('#historyBody'); const hist=getHistory(); el('#roundCount').textContent=hist.length+' rounds'; if(hist.length===0){ body.innerHTML='<tr><td colspan="11" class="py-6 text-center text-slate-400">No rounds yet. Place a bet to begin.</td></tr>'; return; } body.innerHTML = hist.map(h=>`<tr class="border-t dark:border-slate-700">
+      <td class="py-2 whitespace-nowrap">${new Date(h.ts).toLocaleString()}</td>
+      <td>${h.periodId}</td>
+      <td>${h.r.toFixed(6)}</td>
+      <td>${h.digit}</td>
+      <td class="capitalize">${h.color}</td>
+      <td>${h.betStr}</td>
+      <td>${h.amount}</td>
+      <td class="${h.delta>=0?'text-green-600':'text-red-600'}">${h.delta}</td>
+      <td>${h.balanceAfter}</td>
+      <td title="${h.clientSeed}" class="max-w-[10rem] truncate">${h.clientSeed}</td>
+      <td title="${h.serverSeed}" class="max-w-[10rem] truncate">${h.serverSeed}</td>
+    </tr>`).join(''); }
+
+    function exportCSV(){ const hist=getHistory(); const rows=[["time","periodId","r","digit","color","bet","amount","delta","balanceAfter","clientSeed","serverSeed"], ...hist.map(h=>[h.ts,h.periodId,h.r,h.digit,h.color,h.betStr,h.amount,h.delta,h.balanceAfter,h.clientSeed,h.serverSeed])]; const csv=rows.map(r=>r.map(x=> (typeof x==='string'&&x.includes(','))?`"${x}"`:x).join(',')).join('\n'); const blob=new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='wingo_history.csv'; a.click(); URL.revokeObjectURL(url); }
+
+    // ========= GAME FLOW =========
+    let ticker=null; let lastPeriod=-1; let lastResolved=-1; let pendingBets=[]; // bets for current period
+
+    function startTicker(){ if(ticker) cancelAnimationFrame(ticker); const step=()=>{ const ms=msLeftInPeriod(); const s=(ms/1000)|0; el('#countdown').textContent = '00:'+String(s).padStart(2,'0'); const pid=currentPeriod(); el('#periodId').textContent=pid; if(pid!==lastPeriod){ // new period opened
+        handleNewPeriod(pid);
+      }
+      ticker=requestAnimationFrame(step); }; step(); }
+
+    function handleNewPeriod(pid){
+      // Resolve previous period
+      const prev = pid-1; if(prev>=0 && prev!==lastResolved){ resolvePeriod(prev); lastResolved=prev; }
+      // Move pending bets storage to new period container
+      pendingBets=[]; lastPeriod=pid; el('#rPreview').textContent='—'; el('#resultDigit').textContent='—'; el('#resultColor').textContent='—'; clearBets(); }
+
+    async function resolvePeriod(pid){ const res = await API.result(pid); const {r,digit,color}=res; // show preview/result box for user
+      el('#rPreview').textContent=r.toFixed(6); el('#resultDigit').textContent=String(digit); el('#resultColor').textContent = (color==='green'?'🟢 Green':color==='violet'?'🟣 Violet':'🔴 Red');
+      // Payout bets placed for that period
+      const bets = getHistory().filter(h=>h._pending && h.periodId===pid); // shouldn't normally exist in history; but safe guard
+      // Payout any staged bets we kept in memory
+      for(const b of pendingBets.filter(x=>x.periodId===pid)){
+        const delta = settleBet(b, digit, color);
+        commitBet({...b, r, digit, color, delta});
+      }
+      pendingBets = pendingBets.filter(x=>x.periodId!==pid);
+    }
+
+    function settleBet(b, digit, color){
+      let win=false, mult=0;
+      if(b.betType==='color'){ win = (b.value===color); mult = PAYOUT.color[b.value]; }
+      else if(b.betType==='range'){ const bs=bigSmall(digit); win = (bs!==null && b.value===bs); mult = PAYOUT.range[b.value]; }
+      else if(b.betType==='number'){ win = (b.value===digit); mult = PAYOUT.number; }
+      return win ? Math.round(b.amount*mult) - b.amount : -b.amount;
+    }
+
+    function commitBet({periodId, betType, value, amount, r, digit, color, delta}){
+      wallet += delta; const betStr = `${betType}:${value}`; const entry = { ts:new Date().toISOString(), periodId, r:r??0, digit: digit??'-', color: color??'-', betStr, amount, delta, balanceAfter: wallet, clientSeed, serverSeed, _pending:false };
+      const hist=[entry, ...getHistory()].slice(0,2000); setHistory(hist); nonce+=1; saveState(); renderHistory(); if(sound){ (delta>=0?el('#sndWin'):el('#sndLose')).play().catch(()=>{}); } const msg = delta>=0?`Won +${delta}`:`Lost ${-delta}`; toast(`${msg} on ${betStr}`); }
+
+    async function placeBet(){ if(selectedBets.length===0) return toast('Select at least one bet'); const amount = Math.max(1, Math.floor(Number(el('#betAmount').value||0))); if(!isFinite(amount)) return toast('Enter valid amount'); const total = amount * selectedBets.length; if(total>wallet) return toast('Not enough coins'); const pid=currentPeriod(); const timeLeft=msLeftInPeriod(); if(timeLeft<1000) return toast('Bet window closed');
+      // stage bets for this period
+      for(const s of selectedBets){
+        wallet -= amount; // hold stake immediately (like escrow)
+        const bet = {periodId:pid, betType:s.betType, value:s.value, amount};
+        await API.placeBet(bet); // mock
+        pendingBets.push(bet);
+        // put a pending row so history shows it even before result
+        const entry = { ts:new Date().toISOString(), periodId:pid, r:0, digit:'?', color:'?', betStr:`${s.betType}:${s.value}`, amount, delta:0, balanceAfter: wallet, clientSeed, serverSeed, _pending:true };
+        const hist=[entry, ...getHistory()].slice(0,2000); setHistory(hist);
+      }
+      saveState(); renderHistory(); toast(`Placed ${selectedBets.length} bet(s) for period ${pid}`); }
+
+    // ========= EVENTS =========
+    document.addEventListener('click', (e)=>{
+      const tile=e.target.closest('.bet-tile'); if(tile) toggleTile(tile);
+      if(e.target.closest('#placeBet')) placeBet();
+      if(e.target.closest('#clearBets')) clearBets();
+      if(e.target.closest('#exportCsvBtn')) exportCSV();
+      if(e.target.closest('#resetBtn')){ wallet=1000; clientSeed=randSeed(); serverSeed=randSeed(); nonce=1; setHistory([]); pendingBets=[]; saveState(); refreshUI(); toast('Reset complete.'); }
+      if(e.target.closest('#rotateSeedBtn')){ serverSeed=randSeed(); saveState(); refreshUI(); toast('Server seed rotated'); }
+      if(e.target.closest('#themeBtn')){ dark=!dark; document.documentElement.classList.toggle('dark', dark); setThemeIcon(); saveState(); }
+      if(e.target.closest('#soundBtn')){ sound=!sound; setSoundIcon(); saveState(); }
+      const q=e.target.closest('.quick'); if(q){ el('#betAmount').value=q.textContent; }
+    });
+
+    el('#clientSeed').addEventListener('input', e=>{ clientSeed=e.target.value; saveState(); });
+    el('#serverSeed').addEventListener('input', e=>{ serverSeed=e.target.value; saveState(); });
+
+    // ========= INIT =========
+    renderNumbers(); refreshUI(); startTicker();
+  </script></body>
+</html>
